@@ -1520,6 +1520,11 @@ public:
 
     void diagnoseDeprecatedDeclRefUsage(DeclRef<Decl> declRef, SourceLoc loc, Expr* originalExpr);
 
+    /// Diagnose a use of `decl` that is deprecated or removed as of the language
+    /// version of the module being checked, per its `[DeprecatedSince]`/`[RemovedSince]`
+    /// attributes. Returns whether a diagnostic was emitted.
+    bool _diagnoseVersionedDeprecation(Decl* decl, Name* declName, SourceLoc loc);
+
     DeclRef<Decl> getDefaultDeclRef(Decl* decl)
     {
         return createDefaultSubstitutionsIfNeeded(m_astBuilder, this, makeDeclRef(decl));

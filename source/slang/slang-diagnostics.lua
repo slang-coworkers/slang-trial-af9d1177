@@ -2729,6 +2729,22 @@ err(
     span { loc = "decl:Decl", message = "static const variable '~decl' must have an initializer" }
 )
 
+-- Version-based deprecation and removal
+
+warning(
+    "deprecated-since-usage",
+    31226,
+    "use of declaration deprecated since a language version",
+    span { loc = "location", message = "~declName:Name has been deprecated since ~version:int (~message)" }
+)
+
+err(
+    "removed-since-usage",
+    31227,
+    "use of declaration removed since a language version",
+    span { loc = "location", message = "~declName:Name has been removed since ~version:int (~message)" }
+)
+
 -- Enums (320xx)
 
 err(

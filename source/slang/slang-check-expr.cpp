@@ -325,13 +325,70 @@ void SemanticsVisitor::diagnoseDeprecatedDeclRefUsage(
     {
         return;
     }
-    if (auto deprecatedAttr = declRef.getDecl()->findModifier<DeprecatedAttribute>())
+    Decl* decl = declRef.getDecl();
+    if (auto deprecatedAttr = decl->findModifier<DeprecatedAttribute>())
     {
         getSink()->diagnose(Diagnostics::DeprecatedUsage{
             .declName = declRef.getName(),
             .message = deprecatedAttr->message,
             .location = loc});
     }
+
+    if (!_diagnoseVersionedDeprecation(decl, declRef.getName(), loc) &&
+        !decl->findModifier<DeprecatedAttribute>())
+    {
+        // A member introduced by an extension is used through the member's own
+        // declaration, so deprecation attributes placed on the extension
+        // (rather than on the member) are checked here as well.
+        if (auto extensionDecl = as<ExtensionDecl>(decl->parentDecl))
+        {
+            _diagnoseVersionedDeprecation(extensionDecl, declRef.getName(), loc);
+        }
+    }
+}
+
+bool SemanticsVisitor::_diagnoseVersionedDeprecation(Decl* decl, Name* declName, SourceLoc loc)
+{
+    // The `[DeprecatedSince(version, message)]` and `[RemovedSince(version, message)]`
+    // attributes only apply when the module at the use site is compiled with the
+    // given language version or a later one.
+    auto module = getShared()->getModule();
+    if (!module)
+        return false;
+    auto languageVersion = module->getModuleDecl()->languageVersion;
+
+    if (auto extensionDecl = as<ExtensionDecl>(decl))
+    {
+        // An extension has no name of its own, so name the type it extends.
+        if (auto targetDeclRefType = as<DeclRefType>(extensionDecl->targetType.type))
+            declName = targetDeclRefType->getDeclRef().getName();
+    }
+
+    if (auto removedAttr = decl->findModifier<RemovedSinceAttribute>())
+    {
+        if (languageVersion >= (SlangLanguageVersion)removedAttr->version)
+        {
+            getSink()->diagnose(Diagnostics::RemovedSinceUsage{
+                .declName = declName,
+                .version = removedAttr->version,
+                .message = removedAttr->message,
+                .location = loc});
+            return true;
+        }
+    }
+    if (auto deprecatedAttr = decl->findModifier<DeprecatedSinceAttribute>())
+    {
+        if (languageVersion >= (SlangLanguageVersion)deprecatedAttr->version)
+        {
+            getSink()->diagnose(Diagnostics::DeprecatedSinceUsage{
+                .declName = declName,
+                .version = deprecatedAttr->version,
+                .message = deprecatedAttr->message,
+                .location = loc});
+            return true;
+        }
+    }
+    return false;
 }
 
 static bool isMutableGLSLBufferBlockVarExpr(Expr* expr)

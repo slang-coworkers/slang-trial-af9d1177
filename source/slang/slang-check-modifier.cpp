@@ -1113,6 +1113,33 @@ Modifier* SemanticsVisitor::validateAttribute(
 
         deprecatedAttr->message = message;
     }
+    else if (auto versionedDeprecationAttr = as<VersionedDeprecationAttributeBase>(attr))
+    {
+        SLANG_ASSERT(attr->args.getCount() == 2);
+
+        auto versionVal = checkConstantIntVal(attr->args[0]);
+        if (!versionVal)
+        {
+            return nullptr;
+        }
+
+        if (!isValidSlangLanguageVersion(int(versionVal->getValue())))
+        {
+            getSink()->diagnose(Diagnostics::UnknownLanguageVersion{
+                .version = String(versionVal->getValue()),
+                .location = attr->args[0]->loc});
+            return nullptr;
+        }
+
+        String message;
+        if (!checkLiteralStringVal(attr->args[1], &message))
+        {
+            return nullptr;
+        }
+
+        versionedDeprecationAttr->version = (int)versionVal->getValue();
+        versionedDeprecationAttr->message = message;
+    }
     else if (auto knownBuiltinAttr = as<KnownBuiltinAttribute>(attr))
     {
         SLANG_ASSERT(attr->args.getCount() == 1);

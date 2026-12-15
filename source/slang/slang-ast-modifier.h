@@ -1988,6 +1988,41 @@ class DeprecatedAttribute : public Attribute
     FIDDLE() String message;
 };
 
+/// Base class for the `[DeprecatedSince(version, "message")]` and
+/// `[RemovedSince(version, "message")]` attributes, which mark a declaration
+/// as deprecated or removed starting from a given Slang language version.
+FIDDLE(abstract)
+class VersionedDeprecationAttributeBase : public Attribute
+{
+    FIDDLE(...)
+    /// The Slang language version from which the deprecation/removal applies.
+    FIDDLE() int version = 0;
+    /// The message to include in the diagnostic raised on use.
+    FIDDLE() String message;
+};
+
+/// A `[DeprecatedSince(version, "message")]` attribute indicates the target is
+/// deprecated when compiled with the given language version or a later one.
+/// A compiler warning including the message will be raised on uses of the
+/// declaration. A `[RemovedSince]` attribute that applies takes precedence.
+///
+FIDDLE()
+class DeprecatedSinceAttribute : public VersionedDeprecationAttributeBase
+{
+    FIDDLE(...)
+};
+
+/// A `[RemovedSince(version, "message")]` attribute indicates the target has
+/// been removed as of the given language version or a later one.
+/// A compiler error including the message will be raised on uses of the
+/// declaration, and it takes precedence over `[DeprecatedSince]`.
+///
+FIDDLE()
+class RemovedSinceAttribute : public VersionedDeprecationAttributeBase
+{
+    FIDDLE(...)
+};
+
 FIDDLE()
 class NonCopyableTypeAttribute : public Attribute
 {
