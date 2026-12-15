@@ -5993,7 +5993,17 @@ static Decl* parseEnumDecl(Parser* parser)
             parser->pushScopeAndSetParent(decl);
             while (!AdvanceIfMatch(parser, MatchedTokenType::CurlyBraces, &closingToken))
             {
+                // An enum case can carry attributes (e.g. `[deprecated("...")]`),
+                // which parse as bracketed modifiers ahead of the case name.
+                Modifiers caseModifiers;
+                Modifier** caseModifierLink = &caseModifiers.first;
+                while (peekTokenType(parser) == TokenType::LBracket)
+                {
+                    ParseSquareBracketAttributes(parser, &caseModifierLink);
+                }
+
                 EnumCaseDecl* caseDecl = parseEnumCaseDecl(parser);
+                _addModifiers(caseDecl, caseModifiers);
                 AddMember(decl, caseDecl);
 
                 if (AdvanceIf(parser, TokenType::RBrace))
